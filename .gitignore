@@ -53,3 +53,16 @@ Thumbs.db
 .env.*
 !.env.example
 !*.env.example
+
+# Terraform local simulation artifacts
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfstate.backup
+.terraform_provisioned
+
+# Presentations and PPT generators
+*.pptx
+generate_presentation.py
+generate_simple_presentation.py
+

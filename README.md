@@ -9,14 +9,59 @@ MediClinic is designed to modernise healthcare clinic operations by integrating 
 
 <div align="center">
 
-![Django](https://img.shields.io/badge/Django-6.0-092E20?style=for-the-badge&logo=django&logoColor=white)
+![Django](https://img.shields.io/badge/Django-5.2-092E20?style=for-the-badge&logo=django&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-336791?style=for-the-badge&logo=postgresql&logoColor=white)
 ![Redis](https://img.shields.io/badge/Redis-7-DC382D?style=for-the-badge&logo=redis&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-Containerized-2496ED?style=for-the-badge&logo=docker&logoColor=white)
-![GitHub Actions](https://img.shields.io/badge/CI%2FCD-GitHub%20Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+![Terraform](https://img.shields.io/badge/Terraform-AWS-7B42BC?style=for-the-badge&logo=terraform&logoColor=white)
+![Ansible](https://img.shields.io/badge/Ansible-Automation-EE0000?style=for-the-badge&logo=ansible&logoColor=white)
+![AWS](https://img.shields.io/badge/AWS-ap--south--1-232F3E?style=for-the-badge&logo=amazonwebservices&logoColor=white)
 
 </div>
+
+---
+
+## 📁 Repository Structure
+
+The entire DevOps pipeline and application source code are organized into a single, unified monorepo:
+
+```
+Mediclinic/
+│
+├── backend/                  # Django REST Framework API, models, celery tasks
+│   ├── apps/                 # 12 healthcare domain modules
+│   ├── config/               # Settings, WSGI, Celery configuration
+│   ├── Dockerfile            # Python 3.11-slim production container image
+│   └── requirements.txt      # Python dependencies (Django, DRF, Celery, psycopg2, gunicorn)
+│
+├── frontend/                 # Next.js 16 (App Router + Turbopack) web dashboard
+│   ├── app/                  # Pages & routes (Patient, Doctor, Admin, TV Queue)
+│   ├── components/           # Reusable UI components & landing page
+│   ├── services/             # Axios API client modules
+│   └── Dockerfile            # Node 20-alpine container image
+│
+├── terraform/                # Infrastructure as Code (Phase 2)
+│   ├── versions.tf           # Terraform & AWS provider constraints
+│   ├── provider.tf           # AWS provider & global resource tags (ap-south-1)
+│   ├── variables.tf          # Configurable parameters (t3.micro, 25GB gp3)
+│   ├── main.tf               # EC2, Security Group (22, 80, 443, 3000, 8000), SSH Key Pair
+│   ├── outputs.tf            # Public IP, DNS, SSH command, application URLs
+│   ├── terraform.tfvars      # Environment values
+│   └── README.md             # IaC deployment and teardown guide
+│
+├── ansible/                  # Configuration Management (Phase 3)
+│   ├── inventory.ini         # Dynamic host inventory with EC2 IP & SSH key
+│   ├── ansible.cfg           # SSH optimizations, pipelining, non-interactive settings
+│   ├── playbook.yml          # Top-level orchestration playbook
+│   ├── group_vars/           # Variables (Docker packages, system utilities)
+│   └── roles/server_setup/   # Modular role: updates OS, installs Docker CE + Compose, sets permissions
+│
+├── docker-compose.yml        # Multi-container orchestration (db, redis, backend, celery, frontend)
+├── .env.example              # Centralized environment template for local & cloud setup
+├── .gitignore                # Root gitignore (protects secrets, venvs, and build artifacts)
+└── README.md                 # Project documentation and presentation guide
+```
 
 ---
 
@@ -93,6 +138,46 @@ Docker Compose will automatically await the database and Redis health checks bef
 *   **Frontend Client**: [http://localhost:3000](http://localhost:3000)
 *   **Backend REST API**: [http://localhost:8000](http://localhost:8000)
 *   **Django Admin Console**: [http://localhost:8000/admin/](http://localhost:8000/admin/)
+
+---
+
+## 🔄 End-to-End DevOps Pipeline Flow
+
+```mermaid
+flowchart LR
+    subgraph P1 [Phase 1: App Portability]
+        C1[Docker Compose Stack]
+        C2[5 Container Services]
+        C3[Verified on Localhost]
+    end
+
+    subgraph P2 [Phase 2: Terraform IaC]
+        T1[AWS ap-south-1 Mumbai]
+        T2[t3.micro EC2 + 25GB gp3]
+        T3[Security Group Firewall]
+        T4[Auto SSH Key Pair]
+    end
+
+    subgraph P3 [Phase 3: Ansible Config]
+        A1[OS Updates & Apt Cache]
+        A2[Official Docker Engine]
+        A3[Docker Compose Plugin]
+        A4[User Permissions & /opt]
+    end
+
+    subgraph P4 [Phase 4: Cloud Deploy]
+        D1[Repository Sync]
+        D2[Docker Compose Deploy]
+        D3[Live Healthcare Cloud Stack]
+    end
+
+    P1 ==> P2 ==> P3 ==> P4
+```
+
+*   **Phase 1 — Application Portability**: Verification of the Next.js frontend, Django REST API, PostgreSQL database with exclusion constraints, Redis broker, and Celery worker.
+*   **Phase 2 — Infrastructure as Code (Terraform)**: Automated provisioning of an AWS EC2 instance (`t3.micro`), security group (ports 22, 80, 443, 3000, 8000), and automated RSA key pair in Mumbai (`ap-south-1`).
+*   **Phase 3 — Configuration Management (Ansible)**: Automated server preparation, package upgrades, Docker Engine & Compose installation, non-root user permissions, and deployment directory setup.
+*   **Phase 4 — Deployment & Orchestration**: Seamless deployment of all 5 containerized services onto AWS using Docker Compose.
 
 ---
 

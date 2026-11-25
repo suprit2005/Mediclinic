@@ -71,8 +71,9 @@ class PatientSelfRegisterView(APIView):
             date_of_birth=data.get('date_of_birth'),
         )
 
-        # Auto-login: generate JWT tokens for the new patient
-        refresh = RefreshToken.for_user(patient.user)
+        # Auto-login: generate JWT tokens with role claims for the new patient
+        from apps.accounts.jwt import CustomTokenObtainPairSerializer
+        refresh = CustomTokenObtainPairSerializer.get_token(patient.user)
 
         return Response(
             {

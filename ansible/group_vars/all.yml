@@ -1,0 +1,68 @@
+# ==============================================================================
+# Global Variables for all hosts in Mediclinic Ansible Playbooks
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. System & Server Setup Variables (Phase 3)
+# ------------------------------------------------------------------------------
+app_directory: "/opt/mediclinic"
+app_user: "ubuntu"
+app_group: "ubuntu"
+
+# Required base system packages
+system_packages:
+  - curl
+  - wget
+  - git
+  - unzip
+  - ca-certificates
+  - gnupg
+  - software-properties-common
+  - lsb-release
+
+# Official Docker Engine & Docker Compose Plugin packages
+docker_packages:
+  - docker-ce
+  - docker-ce-cli
+  - containerd.io
+  - docker-buildx-plugin
+  - docker-compose-plugin
+
+# Docker GPG and APT Repository Details
+docker_gpg_url: "https://download.docker.com/linux/ubuntu/gpg"
+docker_keyrings_dir: "/etc/apt/keyrings"
+docker_gpg_key_path: "/etc/apt/keyrings/docker.asc"
+docker_repo_url: "https://download.docker.com/linux/ubuntu"
+
+# ------------------------------------------------------------------------------
+# 2. Application Deployment Variables (Phase 4)
+# ------------------------------------------------------------------------------
+# Source Repository
+git_repo_url: "https://github.com/suprit2005/Mediclinic.git"
+git_repo_branch: "main"
+
+# Django Core
+django_secret_key: "django-insecure-prod-mediclinic-aws-cloud-secret-key-42b781"
+django_debug: "False"
+
+# Database (PostgreSQL container in Compose)
+db_name: "mediclinic_db"
+db_user: "mediclinic_user"
+db_password: "mediclinic_pass"
+db_host: "db"
+db_port: "5432"
+
+# Redis & Celery
+redis_url: "redis://redis:6379/0"
+celery_broker_url: "redis://redis:6379/0"
+celery_result_backend: "redis://redis:6379/0"
+
+# Stripe Integration Placeholders
+stripe_secret_key: "sk_test_dummy"
+stripe_publishable_key: "pk_test_dummy"
+stripe_webhook_secret: "whsec_dummy"
+stripe_subscription_webhook_secret: "whsec_dummy"
+
+# Superuser Initial Credentials
+superuser_email: "admin@mediclinic.com"
+superuser_password: "Admin@123"

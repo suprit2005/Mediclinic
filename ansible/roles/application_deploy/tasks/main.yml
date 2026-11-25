@@ -1,0 +1,183 @@
+---
+# ==============================================================================
+# Tasks for application_deploy role
+# Clones Mediclinic, configures environment, builds & launches Docker Compose,
+# executes database migrations, and provisions the Superuser idempotently.
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. Clone / Pull Repository
+# ------------------------------------------------------------------------------
+- name: Clone or pull latest Mediclinic repository
+  ansible.builtin.git:
+    repo: "{{ git_repo_url }}"
+    dest: "{{ app_directory }}"
+    version: "{{ git_repo_branch }}"
+    force: true
+  become: true
+  become_user: "{{ app_user }}"
+  register: git_clone_result
+
+# ------------------------------------------------------------------------------
+# 2. Generate Production Environment Files
+# ------------------------------------------------------------------------------
+- name: Deploy backend environment file (backend/.env)
+  ansible.builtin.template:
+    src: backend.env.j2
+    dest: "{{ app_directory }}/backend/.env"
+    owner: "{{ app_user }}"
+    group: "{{ app_group }}"
+    mode: '0600'
+  notify: Restart Backend and Celery
+
+- name: Deploy frontend environment file (frontend/.env.local)
+  ansible.builtin.template:
+    src: frontend.env.local.j2
+    dest: "{{ app_directory }}/frontend/.env.local"
+    owner: "{{ app_user }}"
+    group: "{{ app_group }}"
+    mode: '0600'
+  notify: Restart Frontend
+
+# ------------------------------------------------------------------------------
+# 3. Validate Docker Compose Configuration
+# ------------------------------------------------------------------------------
+- name: Validate Docker Compose specification
+  ansible.builtin.command:
+    cmd: docker compose config
+  args:
+    chdir: "{{ app_directory }}"
+  become: true
+  become_user: "{{ app_user }}"
+  register: compose_config_result
+  changed_when: false
+
+# ------------------------------------------------------------------------------
+# 4. Build Containers
+# ------------------------------------------------------------------------------
+- name: Build application Docker images
+  ansible.builtin.command:
+    cmd: docker compose build
+  args:
+    chdir: "{{ app_directory }}"
+  become: true
+  become_user: "{{ app_user }}"
+  register: docker_build_output
+  changed_when: "'Successfully tagged' in docker_build_output.stdout or 'naming to' in docker_build_output.stdout"
+
+# ------------------------------------------------------------------------------
+# 5. Start Containerized Services
+# ------------------------------------------------------------------------------
+- name: Launch all application containers in detached mode
+  ansible.builtin.command:
+    cmd: docker compose up -d
+  args:
+    chdir: "{{ app_directory }}"
+  become: true
+  become_user: "{{ app_user }}"
+  register: compose_up_output
+  changed_when: "'Started' in compose_up_output.stdout or 'Created' in compose_up_output.stdout"
+
+- name: Wait for services to stabilize and initialize
+  ansible.builtin.pause:
+    seconds: 15
+
+# ------------------------------------------------------------------------------
+# 6. Database Migrations
+# ------------------------------------------------------------------------------
+- name: Run Django database migrations
+  ansible.builtin.command:
+    cmd: docker compose exec -T backend python manage.py migrate --noinput
+  args:
+    chdir: "{{ app_directory }}"
+  become: true
+  become_user: "{{ app_user }}"
+  register: migration_output
+  changed_when: "'Applying' in migration_output.stdout"
+
+# ------------------------------------------------------------------------------
+# 7. Idempotent Superuser Creation
+# ------------------------------------------------------------------------------
+- name: Ensure Superuser exists in database (Idempotent)
+  ansible.builtin.command:
+    cmd: >
+      docker compose exec -T backend python manage.py shell -c
+      "from apps.accounts.models import User;
+      u, created = User.objects.get_or_create(email='{{ superuser_email }}', defaults={'role': 'SUPER_ADMIN', 'is_staff': True, 'is_superuser': True});
+      u.set_password('{{ superuser_password }}');
+      u.is_staff = True;
+      u.is_superuser = True;
+      u.role = 'SUPER_ADMIN';
+      u.save();
+      print('SUPERUSER_CREATED' if created else 'SUPERUSER_ALREADY_EXISTS')"
+  args:
+    chdir: "{{ app_directory }}"
+  become: true
+  become_user: "{{ app_user }}"
+  register: superuser_result
+  changed_when: "'SUPERUSER_CREATED' in superuser_result.stdout"
+
+# ------------------------------------------------------------------------------
+# 8. Post-Deployment Verification
+# ------------------------------------------------------------------------------
+- name: Inspect running Docker Compose services
+  ansible.builtin.command:
+    cmd: docker compose ps --format json
+  args:
+    chdir: "{{ app_directory }}"
+  become: true
+  become_user: "{{ app_user }}"
+  register: compose_ps_output
+  changed_when: false
+
+- name: Verify Frontend endpoint response (Port 3000)
+  ansible.builtin.uri:
+    url: "http://localhost:3000"
+    status_code: [200, 301, 302, 304]
+    timeout: 10
+  register: frontend_health
+  retries: 5
+  delay: 3
+  until: frontend_health.status in [200, 301, 302, 304]
+
+- name: Verify Backend API endpoint response (Port 8000)
+  ansible.builtin.uri:
+    url: "http://localhost:8000/api/token/"
+    method: GET
+    status_code: [405, 401, 200]
+    timeout: 10
+  register: backend_health
+  retries: 5
+  delay: 3
+  until: backend_health.status in [405, 401, 200]
+
+- name: Verify Django Admin endpoint response (Port 8000/admin/)
+  ansible.builtin.uri:
+    url: "http://localhost:8000/admin/login/"
+    status_code: [200, 301, 302]
+    timeout: 10
+  register: admin_health
+  retries: 5
+  delay: 3
+  until: admin_health.status in [200, 301, 302]
+
+# ------------------------------------------------------------------------------
+# 9. Final Verification Summary
+# ------------------------------------------------------------------------------
+- name: Display Phase 4 Deployment Summary
+  ansible.builtin.debug:
+    msg:
+      - "==================== PHASE 4 DEPLOYMENT SUMMARY ===================="
+      - "Repository Cloned  : {{ git_repo_url }} (branch: {{ git_repo_branch }})"
+      - "Destination        : {{ app_directory }}"
+      - "Environment Files  : Configured (backend/.env, frontend/.env.local)"
+      - "Compose Validation : SUCCESS (docker compose config verified)"
+      - "Docker Images      : Built successfully"
+      - "Containers Running : db, redis, backend, celery_worker, frontend (Up)"
+      - "Database Migrations: COMPLETED"
+      - "Superuser Status   : {{ 'CREATED' if 'SUPERUSER_CREATED' in superuser_result.stdout else 'VERIFIED (Already exists)' }} ({{ superuser_email }})"
+      - "Frontend URL       : http://{{ inventory_hostname }}:3000 (HTTP {{ frontend_health.status }})"
+      - "Backend API URL    : http://{{ inventory_hostname }}:8000 (HTTP {{ backend_health.status }})"
+      - "Django Admin URL   : http://{{ inventory_hostname }}:8000/admin/ (HTTP {{ admin_health.status }})"
+      - "Status             : DEPLOYMENT SUCCESSFUL"
+      - "====================================================================="

@@ -1,0 +1,32 @@
+---
+# ==============================================================================
+# Mediclinic Server Configuration & Deployment Playbook
+# Phase 3: Configures OS, installs Docker & Compose, and sets permissions
+# Phase 4: Clones repository, generates .env, builds images, runs migrations
+# ==============================================================================
+
+- name: Provision, Configure, and Deploy Mediclinic onto AWS EC2
+  hosts: mediclinic_server
+  become: true
+  gather_facts: true
+
+  pre_tasks:
+    - name: Verify host connection and architecture
+      ansible.builtin.debug:
+        msg: "Connected to {{ inventory_hostname }} running {{ ansible_distribution }} {{ ansible_distribution_version }} ({{ ansible_architecture }})"
+
+  roles:
+    # Phase 3: Infrastructure / Server Setup
+    - role: server_setup
+
+    # Phase 4: Application Deployment & Container Orchestration
+    - role: application_deploy
+
+  post_tasks:
+    - name: Final deployment confirmation
+      ansible.builtin.debug:
+        msg:
+          - "All phases completed successfully on {{ inventory_hostname }}!"
+          - "Frontend accessible at: http://{{ inventory_hostname }}:3000"
+          - "Backend API accessible at: http://{{ inventory_hostname }}:8000"
+          - "Django Admin accessible at: http://{{ inventory_hostname }}:8000/admin/"

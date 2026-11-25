@@ -1,0 +1,28 @@
+# ==============================================================================
+# Terraform Git Ignore
+# ==============================================================================
+
+# SSH Private Keys
+*.pem
+
+# Local .terraform directories created by terraform init
+**/.terraform/*
+
+# .tfstate files containing current infrastructure state & secrets
+*.tfstate
+*.tfstate.*
+
+# Crash log files
+crash.log
+crash.*.log
+
+# Exclude sensitive tfvars files with passwords or keys if created
+*.tfvars.json
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# CLI configuration credentials file
+.terraformrc
+terraform.rc

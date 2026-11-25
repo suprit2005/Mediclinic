@@ -1,0 +1,182 @@
+---
+# ==============================================================================
+# Mediclinic Local Deployment Playbook
+# Mode        : Local Simulation (runs on localhost via WSL2)
+# Phase 3     : Verifies Docker & Docker Compose are ready
+# Phase 4     : Builds images, starts containers, runs migrations, superuser
+# ==============================================================================
+
+- name: Deploy Mediclinic on Localhost (Local Simulation Mode)
+  hosts: mediclinic_server
+  become: false          # No sudo needed — running as your own user locally
+  gather_facts: true
+
+  vars:
+    app_dir: "/mnt/c/Users/Suprit/OneDrive/Desktop/Mediclinic"
+    compose_file: "{{ app_dir }}/docker-compose.yml"
+    backend_service: "backend"
+
+  pre_tasks:
+    - name: Display deployment context
+      ansible.builtin.debug:
+        msg:
+          - "======================================================"
+          - "  MEDICLINIC — LOCAL SIMULATION DEPLOYMENT"
+          - "======================================================"
+          - "Host        : {{ inventory_hostname }}"
+          - "OS          : {{ ansible_distribution }} {{ ansible_distribution_version }}"
+          - "App Dir     : {{ app_dir }}"
+          - "Mode        : Local (simulating AWS EC2 deployment)"
+          - "======================================================"
+
+  tasks:
+    # -------------------------------------------------------------------------
+    # PHASE 3 EQUIVALENT: Verify server tools (Docker, Compose, Git)
+    # -------------------------------------------------------------------------
+    - name: "[ Phase 3 ] Verify Docker Engine is installed and responding"
+      ansible.builtin.command: docker --version
+      register: docker_version_check
+      changed_when: false
+
+    - name: "[ Phase 3 ] Display Docker version"
+      ansible.builtin.debug:
+        msg: "Docker Engine   : {{ docker_version_check.stdout }}"
+
+    - name: "[ Phase 3 ] Verify Docker Compose plugin is available"
+      ansible.builtin.command: docker compose version
+      register: compose_version_check
+      changed_when: false
+
+    - name: "[ Phase 3 ] Display Docker Compose version"
+      ansible.builtin.debug:
+        msg: "Docker Compose  : {{ compose_version_check.stdout }}"
+
+    - name: "[ Phase 3 ] Verify Git is installed"
+      ansible.builtin.command: git --version
+      register: git_version_check
+      changed_when: false
+
+    - name: "[ Phase 3 ] Display Git version"
+      ansible.builtin.debug:
+        msg: "Git Version     : {{ git_version_check.stdout }}"
+
+    - name: "[ Phase 3 ] Phase 3 Verification Summary"
+      ansible.builtin.debug:
+        msg:
+          - "====== PHASE 3 VERIFICATION COMPLETE ======"
+          - "Docker    : READY"
+          - "Compose   : READY"
+          - "Git       : READY"
+          - "Status    : READY FOR PHASE 4 DEPLOYMENT"
+          - "==========================================="
+
+    # -------------------------------------------------------------------------
+    # PHASE 4: Application Deployment
+    # -------------------------------------------------------------------------
+    - name: "[ Phase 4 ] Verify application directory exists"
+      ansible.builtin.stat:
+        path: "{{ app_dir }}"
+      register: app_dir_stat
+
+    - name: "[ Phase 4 ] Fail if app directory not found"
+      ansible.builtin.fail:
+        msg: "Application directory not found at {{ app_dir }}. Check the app_dir variable."
+      when: not app_dir_stat.stat.exists
+
+    - name: "[ Phase 4 ] Verify docker-compose.yml exists"
+      ansible.builtin.stat:
+        path: "{{ compose_file }}"
+      register: compose_stat
+
+    - name: "[ Phase 4 ] Fail if docker-compose.yml not found"
+      ansible.builtin.fail:
+        msg: "docker-compose.yml not found at {{ compose_file }}."
+      when: not compose_stat.stat.exists
+
+    - name: "[ Phase 4 ] Validate Docker Compose configuration syntax"
+      ansible.builtin.command:
+        cmd: docker compose -f "{{ compose_file }}" config --quiet
+        chdir: "{{ app_dir }}"
+      register: compose_config_check
+      changed_when: false
+
+    - name: "[ Phase 4 ] Build all Docker images"
+      ansible.builtin.command:
+        cmd: docker compose -f "{{ compose_file }}" build --no-cache
+        chdir: "{{ app_dir }}"
+      register: compose_build
+      changed_when: true
+
+    - name: "[ Phase 4 ] Start all containers in detached mode"
+      ansible.builtin.command:
+        cmd: docker compose -f "{{ compose_file }}" up -d
+        chdir: "{{ app_dir }}"
+      register: compose_up
+      changed_when: true
+
+    - name: "[ Phase 4 ] Wait 20 seconds for PostgreSQL to become healthy"
+      ansible.builtin.pause:
+        seconds: 20
+        prompt: "Waiting for PostgreSQL to initialize..."
+
+    - name: "[ Phase 4 ] Run Django database migrations"
+      ansible.builtin.command:
+        cmd: docker compose -f "{{ compose_file }}" exec -T {{ backend_service }} python manage.py migrate --noinput
+        chdir: "{{ app_dir }}"
+      register: migrate_result
+      changed_when: "'Applying' in migrate_result.stdout"
+
+    - name: "[ Phase 4 ] Display migration output"
+      ansible.builtin.debug:
+        msg: "{{ migrate_result.stdout_lines }}"
+
+    - name: "[ Phase 4 ] Create Django superuser (idempotent)"
+      ansible.builtin.command:
+        cmd: >
+          docker compose -f "{{ compose_file }}" exec -T {{ backend_service }}
+          python manage.py shell -c
+          "
+          from django.contrib.auth import get_user_model;
+          User = get_user_model();
+          created = not User.objects.filter(email='admin@mediclinic.com').exists();
+          User.objects.create_superuser('admin@mediclinic.com', 'Admin@123') if created else print('Superuser already exists');
+          print('Superuser created: ' + str(created))
+          "
+        chdir: "{{ app_dir }}"
+      register: superuser_result
+      changed_when: "'created: True' in superuser_result.stdout"
+
+    - name: "[ Phase 4 ] Display running containers"
+      ansible.builtin.command:
+        cmd: docker compose -f "{{ compose_file }}" ps
+        chdir: "{{ app_dir }}"
+      register: container_status
+      changed_when: false
+
+    - name: "[ Phase 4 ] Show container status"
+      ansible.builtin.debug:
+        msg: "{{ container_status.stdout_lines }}"
+
+    # -------------------------------------------------------------------------
+    # Final Summary
+    # -------------------------------------------------------------------------
+    - name: "PHASE 4 COMPLETE — Deployment Summary"
+      ansible.builtin.debug:
+        msg:
+          - "=================================================================="
+          - "     MEDICLINIC — LOCAL SIMULATION DEPLOYMENT SUMMARY"
+          - "=================================================================="
+          - "Host              : localhost (simulating AWS EC2)"
+          - "App Directory     : {{ app_dir }}"
+          - "Frontend URL      : http://localhost:3000"
+          - "Backend API URL   : http://localhost:8000"
+          - "Django Admin      : http://localhost:8000/admin/"
+          - "Admin Credentials : admin@mediclinic.com / Admin@123"
+          - "Containers        : frontend, backend, celery_worker, db, redis"
+          - "Deployment Status : SUCCESSFUL"
+          - "=================================================================="
+          - "NOTE: This identical pipeline deploys to AWS EC2 by:"
+          - "  1. Running: cd ../terraform && terraform apply"
+          - "  2. Updating inventory.ini with the EC2 public IP"
+          - "  3. Running: ansible-playbook -i inventory.ini playbook.yml"
+          - "=================================================================="

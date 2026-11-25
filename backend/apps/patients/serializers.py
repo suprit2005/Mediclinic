@@ -17,7 +17,7 @@ class PublicPatientRegistrationSerializer(serializers.Serializer):
     first_name = serializers.CharField(max_length=150)
     last_name = serializers.CharField(max_length=150)
     email = serializers.EmailField()
-    phone = serializers.CharField(max_length=15)
+    phone = serializers.CharField(max_length=25)
     password = serializers.CharField(write_only=True, min_length=8)
     date_of_birth = serializers.DateField(required=False, allow_null=True)
     gender = serializers.ChoiceField(
@@ -26,6 +26,15 @@ class PublicPatientRegistrationSerializer(serializers.Serializer):
         allow_blank=True,
         allow_null=True
     )
+
+    def validate_phone(self, value):
+        import re
+        cleaned = re.sub(r'[\s\-().]', '', value)
+        if len(cleaned) < 7:
+            raise serializers.ValidationError("Please enter a valid phone number (at least 7 digits).")
+        if len(cleaned) > 15:
+            raise serializers.ValidationError("Phone number must not exceed 15 digits.")
+        return cleaned
 
     def validate_email(self, value):
         if User.objects.filter(email=value).exists():

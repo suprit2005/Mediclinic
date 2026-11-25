@@ -1,0 +1,18 @@
+---
+# ==============================================================================
+# Handlers for server_setup role
+# ==============================================================================
+
+- name: Restart Docker
+  ansible.builtin.service:
+    name: docker
+    state: restarted
+
+- name: Restart Containerd
+  ansible.builtin.service:
+    name: containerd
+    state: restarted
+
+- name: Reload Systemd
+  ansible.builtin.systemd:
+    daemon_reload: true

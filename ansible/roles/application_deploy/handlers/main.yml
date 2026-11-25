@@ -1,0 +1,28 @@
+---
+# ==============================================================================
+# Handlers for application_deploy role
+# ==============================================================================
+
+- name: Restart Application Containers
+  ansible.builtin.command:
+    cmd: docker compose down && docker compose up -d
+  args:
+    chdir: "{{ app_directory }}"
+  become: true
+  become_user: "{{ app_user }}"
+
+- name: Restart Backend and Celery
+  ansible.builtin.command:
+    cmd: docker compose restart backend celery_worker
+  args:
+    chdir: "{{ app_directory }}"
+  become: true
+  become_user: "{{ app_user }}"
+
+- name: Restart Frontend
+  ansible.builtin.command:
+    cmd: docker compose restart frontend
+  args:
+    chdir: "{{ app_directory }}"
+  become: true
+  become_user: "{{ app_user }}"
