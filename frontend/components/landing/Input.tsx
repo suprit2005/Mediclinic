@@ -14,6 +14,7 @@ export function Input({ className, icon, ...props }: InputProps) {
         </div>
       )}
       <input
+        suppressHydrationWarning
         className={cn(
           "flex w-full rounded-lg border border-gray-300 bg-white px-4 py-4 text-base text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-sm",
           icon && "pl-11",

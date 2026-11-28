@@ -31,6 +31,7 @@ export function Button({ variant = 'primary', size = 'md', className, children, 
 
   return (
     <button 
+      suppressHydrationWarning
       className={cn(baseStyles, variants[variant], sizes[size], className)}
       {...props}
     >
