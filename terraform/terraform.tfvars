@@ -10,8 +10,8 @@ project_name  = "Mediclinic"
 environment   = "Dev"
 
 # EC2 Compute Configuration
-# t3.micro: modern generation, better burstable performance, Free Tier eligible
-instance_type = "t3.micro"
+# t3.small: 2 vCPU, 2GB RAM (smoothly runs Next.js, Django, Celery, Redis, Postgres without OOM)
+instance_type = "t3.small"
 
 # Key pair name prefix managed automatically by Terraform
 key_name      = "mediclinic-key"

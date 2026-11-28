@@ -43,8 +43,7 @@
 # 3. Validate Docker Compose Configuration
 # ------------------------------------------------------------------------------
 - name: Validate Docker Compose specification
-  ansible.builtin.command:
-    cmd: docker compose config
+  ansible.builtin.command: "docker compose config"
   args:
     chdir: "{{ app_directory }}"
   become: true
@@ -56,8 +55,7 @@
 # 4. Build Containers
 # ------------------------------------------------------------------------------
 - name: Build application Docker images
-  ansible.builtin.command:
-    cmd: docker compose build
+  ansible.builtin.command: "docker compose build"
   args:
     chdir: "{{ app_directory }}"
   become: true
@@ -69,8 +67,7 @@
 # 5. Start Containerized Services
 # ------------------------------------------------------------------------------
 - name: Launch all application containers in detached mode
-  ansible.builtin.command:
-    cmd: docker compose up -d
+  ansible.builtin.command: "docker compose up -d"
   args:
     chdir: "{{ app_directory }}"
   become: true
@@ -86,8 +83,7 @@
 # 6. Database Migrations
 # ------------------------------------------------------------------------------
 - name: Run Django database migrations
-  ansible.builtin.command:
-    cmd: docker compose exec -T backend python manage.py migrate --noinput
+  ansible.builtin.command: "docker compose exec -T backend python manage.py migrate --noinput"
   args:
     chdir: "{{ app_directory }}"
   become: true
@@ -99,17 +95,16 @@
 # 7. Idempotent Superuser Creation
 # ------------------------------------------------------------------------------
 - name: Ensure Superuser exists in database (Idempotent)
-  ansible.builtin.command:
-    cmd: >
-      docker compose exec -T backend python manage.py shell -c
-      "from apps.accounts.models import User;
-      u, created = User.objects.get_or_create(email='{{ superuser_email }}', defaults={'role': 'SUPER_ADMIN', 'is_staff': True, 'is_superuser': True});
-      u.set_password('{{ superuser_password }}');
-      u.is_staff = True;
-      u.is_superuser = True;
-      u.role = 'SUPER_ADMIN';
-      u.save();
-      print('SUPERUSER_CREATED' if created else 'SUPERUSER_ALREADY_EXISTS')"
+  ansible.builtin.command: >
+    docker compose exec -T backend python manage.py shell -c
+    "from apps.accounts.models import User;
+    u, created = User.objects.get_or_create(email='{{ superuser_email }}', defaults={'role': 'SUPER_ADMIN', 'is_staff': True, 'is_superuser': True});
+    u.set_password('{{ superuser_password }}');
+    u.is_staff = True;
+    u.is_superuser = True;
+    u.role = 'SUPER_ADMIN';
+    u.save();
+    print('SUPERUSER_CREATED' if created else 'SUPERUSER_ALREADY_EXISTS')"
   args:
     chdir: "{{ app_directory }}"
   become: true
@@ -121,8 +116,7 @@
 # 8. Post-Deployment Verification
 # ------------------------------------------------------------------------------
 - name: Inspect running Docker Compose services
-  ansible.builtin.command:
-    cmd: docker compose ps --format json
+  ansible.builtin.command: "docker compose ps --format json"
   args:
     chdir: "{{ app_directory }}"
   become: true

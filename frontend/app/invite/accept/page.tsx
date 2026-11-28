@@ -5,7 +5,8 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { Lock, Eye, EyeOff, CheckCircle, AlertCircle, Stethoscope } from "lucide-react";
 import axios from "axios";
 
-const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
+const BASE = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
+const API = `${BASE}/api`;
 
 function AcceptInviteForm() {
   const searchParams = useSearchParams();

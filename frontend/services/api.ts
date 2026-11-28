@@ -1,7 +1,9 @@
 import axios from "axios";
 
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
+
 const api = axios.create({
-  baseURL: "http://127.0.0.1:8000/api",
+  baseURL: `${API_BASE}/api`,
 });
 
 // ── Request interceptor: attach access token ──────────────────────────────
@@ -62,7 +64,7 @@ api.interceptors.response.use(
 
       try {
         const { data } = await axios.post(
-          "http://127.0.0.1:8000/api/accounts/token/refresh/",
+          `${API_BASE}/api/accounts/token/refresh/`,
           { refresh: refreshToken }
         );
         const newAccess: string = data.access;

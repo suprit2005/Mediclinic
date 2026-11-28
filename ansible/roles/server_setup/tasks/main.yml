@@ -5,6 +5,41 @@
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
+# 0. Virtual Memory & Swapfile Configuration (Prevents OOM Lockup)
+# ------------------------------------------------------------------------------
+- name: Check if swapfile already exists
+  ansible.builtin.stat:
+    path: /swapfile
+  register: swapfile_stat
+
+- name: Allocate 2GB swapfile
+  ansible.builtin.command: "fallocate -l 2G /swapfile"
+  when: not swapfile_stat.stat.exists
+
+- name: Set secure permissions on swapfile
+  ansible.builtin.file:
+    path: /swapfile
+    owner: root
+    group: root
+    mode: '0600'
+  when: not swapfile_stat.stat.exists
+
+- name: Initialize swap space
+  ansible.builtin.command: "mkswap /swapfile"
+  when: not swapfile_stat.stat.exists
+
+- name: Enable swap space
+  ansible.builtin.command: "swapon /swapfile"
+  when: not swapfile_stat.stat.exists
+
+- name: Persist swapfile in /etc/fstab
+  ansible.builtin.lineinfile:
+    path: /etc/fstab
+    line: '/swapfile none swap sw 0 0'
+    state: present
+  when: not swapfile_stat.stat.exists
+
+# ------------------------------------------------------------------------------
 # 1. System Update and Base Dependencies
 # ------------------------------------------------------------------------------
 - name: Update apt package index cache
@@ -94,22 +129,26 @@
 # 5. Verification Tasks
 # ------------------------------------------------------------------------------
 - name: Verify Docker Engine version
-  ansible.builtin.command: docker --version
+  ansible.builtin.command:
+    cmd: docker --version
   register: docker_version_output
   changed_when: false
 
 - name: Verify Docker Compose plugin version
-  ansible.builtin.command: docker compose version
+  ansible.builtin.command:
+    cmd: docker compose version
   register: compose_version_output
   changed_when: false
 
 - name: Verify Git installation
-  ansible.builtin.command: git --version
+  ansible.builtin.command:
+    cmd: git --version
   register: git_version_output
   changed_when: false
 
 - name: Verify non-sudo Docker access for deployment user
-  ansible.builtin.command: docker ps
+  ansible.builtin.command:
+    cmd: docker ps
   become: true
   become_user: "{{ app_user }}"
   register: docker_ps_output
