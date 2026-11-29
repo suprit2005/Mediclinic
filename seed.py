@@ -28,6 +28,8 @@ clinic, _ = Clinic.objects.get_or_create(
 )
 print(f"Clinic: {clinic.name}")
 
+DEMO_PASSWORD = "Mediclinic@2026Secure"
+
 # 2. Super Admin
 super_admin, _ = User.objects.get_or_create(
     email="admin@mediclinic.com",
@@ -40,7 +42,7 @@ super_admin, _ = User.objects.get_or_create(
         "clinic": clinic,
     }
 )
-super_admin.set_password("Admin@123")
+super_admin.set_password(DEMO_PASSWORD)
 super_admin.clinic = clinic
 super_admin.is_staff = True
 super_admin.is_superuser = True
@@ -57,7 +59,7 @@ clinic_admin, _ = User.objects.get_or_create(
         "clinic": clinic,
     }
 )
-clinic_admin.set_password("Admin@123")
+clinic_admin.set_password(DEMO_PASSWORD)
 clinic_admin.clinic = clinic
 clinic_admin.save()
 
@@ -71,7 +73,7 @@ doc1_user, _ = User.objects.get_or_create(
         "clinic": clinic,
     }
 )
-doc1_user.set_password("Doctor@123")
+doc1_user.set_password(DEMO_PASSWORD)
 doc1_user.clinic = clinic
 doc1_user.save()
 
@@ -102,7 +104,7 @@ doc2_user, _ = User.objects.get_or_create(
         "clinic": clinic,
     }
 )
-doc2_user.set_password("Doctor@123")
+doc2_user.set_password(DEMO_PASSWORD)
 doc2_user.clinic = clinic
 doc2_user.save()
 
@@ -146,7 +148,7 @@ receptionist, _ = User.objects.get_or_create(
         "clinic": clinic,
     }
 )
-receptionist.set_password("Receptionist@123")
+receptionist.set_password(DEMO_PASSWORD)
 receptionist.clinic = clinic
 receptionist.save()
 
@@ -160,7 +162,7 @@ patient_user, _ = User.objects.get_or_create(
         "clinic": clinic,
     }
 )
-patient_user.set_password("Patient@123")
+patient_user.set_password(DEMO_PASSWORD)
 patient_user.clinic = clinic
 patient_user.save()
 
