@@ -129,6 +129,7 @@ export default function RegisterPage() {
                     <div className="relative">
                       <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                       <input
+                        suppressHydrationWarning
                         type="text"
                         name="first_name"
                         value={form.first_name}
@@ -142,6 +143,7 @@ export default function RegisterPage() {
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-2">Last Name *</label>
                     <input
+                      suppressHydrationWarning
                       type="text"
                       name="last_name"
                       value={form.last_name}
@@ -157,6 +159,7 @@ export default function RegisterPage() {
                   <div className="relative">
                     <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                     <input
+                      suppressHydrationWarning
                       type="email"
                       name="email"
                       value={form.email}
@@ -168,6 +171,7 @@ export default function RegisterPage() {
                   </div>
                 </div>
                 <button
+                  suppressHydrationWarning
                   type="submit"
                   className="w-full py-3.5 mt-2 bg-blue-600 text-white text-base font-semibold rounded-xl hover:bg-blue-700 hover:shadow-lg hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2 shadow-md active:scale-[0.98]"
                 >
@@ -184,6 +188,7 @@ export default function RegisterPage() {
                   <div className="relative">
                     <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                     <input
+                      suppressHydrationWarning
                       type="tel"
                       name="phone"
                       value={form.phone}
@@ -200,6 +205,7 @@ export default function RegisterPage() {
                     <div className="relative">
                       <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                       <input
+                        suppressHydrationWarning
                         type="date"
                         name="date_of_birth"
                         value={form.date_of_birth}
@@ -211,6 +217,7 @@ export default function RegisterPage() {
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-2">Gender</label>
                     <select
+                      suppressHydrationWarning
                       name="gender"
                       value={form.gender}
                       onChange={handleChange}
@@ -227,6 +234,7 @@ export default function RegisterPage() {
                   <label className="block text-sm font-semibold text-gray-700 mb-2">Password *</label>
                   <div className="relative">
                     <input
+                      suppressHydrationWarning
                       type={showPassword ? "text" : "password"}
                       name="password"
                       value={form.password}
@@ -236,6 +244,7 @@ export default function RegisterPage() {
                       required
                     />
                     <button
+                      suppressHydrationWarning
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
@@ -245,6 +254,7 @@ export default function RegisterPage() {
                   </div>
                 </div>
                 <button
+                  suppressHydrationWarning
                   type="submit"
                   disabled={loading}
                   className="w-full py-3.5 mt-2 bg-blue-600 text-white text-base font-semibold rounded-xl hover:bg-blue-700 hover:shadow-lg hover:-translate-y-0.5 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0 transition-all flex items-center justify-center gap-2 shadow-md active:scale-[0.98]"

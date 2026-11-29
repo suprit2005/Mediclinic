@@ -78,6 +78,7 @@ export default function LoginPage() {
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                   <input
+                    suppressHydrationWarning
                     type="email"
                     value={email}
                     onChange={(e) => { setEmail(e.target.value); setError(""); }}
@@ -95,6 +96,7 @@ export default function LoginPage() {
                 </div>
                 <div className="relative">
                   <input
+                    suppressHydrationWarning
                     type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => { setPassword(e.target.value); setError(""); }}
@@ -103,6 +105,7 @@ export default function LoginPage() {
                     required
                   />
                   <button
+                    suppressHydrationWarning
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
@@ -113,6 +116,7 @@ export default function LoginPage() {
               </div>
 
                 <button
+                suppressHydrationWarning
                 type="submit"
                 disabled={loading}
                 className="w-full py-3.5 bg-blue-600 text-white text-base font-semibold rounded-xl hover:bg-blue-700 hover:shadow-lg hover:-translate-y-0.5 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0 transition-all shadow-md active:scale-[0.98]"
